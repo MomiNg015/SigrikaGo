@@ -15,8 +15,9 @@ export async function startSiteEntry({
   const retry = root.querySelector("[data-entry-retry]");
   const update = (value) => {
     const next = Math.round(Math.max(0, Math.min(1, value)) * 100);
+    const filled = Math.floor(next / 5) * 5;
     progress?.setAttribute("aria-valuenow", String(next));
-    if (fill) fill.style.transform = `scaleX(${next / 100})`;
+    if (fill) fill.style.clipPath = `inset(0 ${100 - filled}% 0 0)`;
     if (percent) percent.textContent = `${next}%`;
   };
   try {

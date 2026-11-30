@@ -73,7 +73,7 @@ export function preloadEffectSound(src) {
   if (effectPromiseCache.has(src)) return effectPromiseCache.get(src);
   const context = getEffectAudioContext();
   if (!context) return Promise.resolve(null);
-  const promise = fetch(src, { cache: "force-cache" })
+  const promise = fetch(src)
     .then((response) => {
       if (!response.ok) throw new Error("Effect audio could not be loaded");
       return response.arrayBuffer();

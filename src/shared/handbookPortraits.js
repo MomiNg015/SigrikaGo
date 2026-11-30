@@ -19,6 +19,10 @@ const STANDARD_HANDBOOK_PORTRAITS = {
   nabomo: { focal: [402, 216], headWidth: 282, desktopScale: .91, cropWidth: 460 },
 };
 
+export function shouldShowHandbookPortrait(characterId, isOwned) {
+  return characterId !== 'baconbits' || isOwned;
+}
+
 // Full-body landmarks for handbook, identity and selection crops. Authored
 // appearances continue through the shared runtime portrait owner.
 export function resolveHandbookPortrait(character = {}, {

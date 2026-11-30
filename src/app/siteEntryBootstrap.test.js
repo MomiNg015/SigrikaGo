@@ -20,7 +20,13 @@ describe("site entry handoff", () => {
     const assets = new Promise(resolve => { releaseAssets = resolve; });
     const mountApplication = vi.fn();
     const pending = startSiteEntry({ root, loadApplication: () => app, mountApplication,
-      preload: ({ onProgress }) => { onProgress(1); return assets; }
+      preload: ({ onProgress }) => {
+        onProgress(0.5);
+        expect(root.querySelector('[role="progressbar"]').getAttribute("aria-valuenow")).toBe("48");
+        expect(root.querySelector("[data-entry-fill]").style.clipPath).toBe("inset(0 55% 0 0)");
+        onProgress(1);
+        return assets;
+      }
     });
     expect(root.querySelector('[role="progressbar"]').getAttribute("aria-valuenow")).toBe("95");
     releaseAssets({ characters: {}, siteSettings: { preloadTips: "ready" } });
@@ -31,6 +37,7 @@ describe("site entry handoff", () => {
     expect(await pending).toBe(true);
     expect(mountApplication).toHaveBeenCalledWith(application, { characters: {}, siteSettings: { preloadTips: "ready" } });
     expect(root.querySelector('[role="progressbar"]').getAttribute("aria-valuenow")).toBe("100");
+    expect(root.querySelector("[data-entry-fill]").style.clipPath).toBe("inset(0 0% 0 0)");
   });
 
   it("provides a visible reload action when the application module cannot load", async () => {

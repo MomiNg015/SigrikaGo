@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { readFileSync, mkdirSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { CHARACTERS } from "../../src/shared/characters.js";
 
 const image = readFileSync("public/assets/preload/orange-mascot.png");
@@ -20,7 +20,7 @@ async function publicApi(page) {
 }
 
 for (const width of [1440, 390, 360]) {
-  test(`entry shell waits for public artwork before login at ${width}`, async ({ page }) => {
+  test(`entry shell waits for public artwork before login at ${width}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width, height: width === 1440 ? 900 : 844 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await publicApi(page);
@@ -43,16 +43,19 @@ for (const width of [1440, 390, 360]) {
     const track = page.locator("[data-entry-track]");
     const bounds = await track.boundingBox();
     expect(bounds.width).toBeLessThanOrEqual(width - 40);
-    expect(await page.locator("[data-entry-fill]").evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThanOrEqual(0.001);
-    mkdirSync(".codex-run/site-entry", { recursive: true });
-    await page.screenshot({ path: `.codex-run/site-entry/loading-${width}.png` });
+    const fill = page.locator("[data-entry-fill]");
+    await expect(track).toHaveCSS("background-color", "rgb(20, 37, 24)");
+    await expect(fill).toHaveCSS("background-image", /repeating-linear-gradient.*rgb\(193, 239, 188\).*4\.4%.*5%/);
+    expect(await fill.evaluate(el => parseFloat(getComputedStyle(el).transitionDuration))).toBeLessThanOrEqual(0.001);
+    await expect(page.getByRole("progressbar")).toHaveAttribute("aria-valuenow", /^[7-9]\d$/);
+    await page.screenshot({ path: testInfo.outputPath(`loading-${width}.png`) });
     release();
     await expect(page.getByRole("textbox", { name: /用户名/ })).toBeVisible({ timeout: 20_000 });
     await expect(page.locator("[data-site-entry]")).toHaveCount(0);
     expect(requests.has(CHARACTERS.baconbits.portrait)).toBe(true);
     expect(requests.has("/assets/login-sigrika-mascot.webp")).toBe(true);
     expect(requests.has("/assets/preload/orange-mascot.png")).toBe(true);
-    await page.screenshot({ path: `.codex-run/site-entry/login-${width}.png` });
+    await page.screenshot({ path: testInfo.outputPath(`login-${width}.png`) });
   });
 }
 

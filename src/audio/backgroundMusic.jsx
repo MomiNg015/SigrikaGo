@@ -8,6 +8,7 @@ import {
 } from "../shared/audioScheduling.js";
 import { audioVolume } from "./audioSettings.js";
 import { browserAudioContextClass } from "./audioRuntime.js";
+import { fetchBackgroundSource, takePreloadedBackgroundSource } from "./backgroundMusicSources.js";
 import { currentDuckedBackgroundVolume, subscribeBackgroundDuck } from "./backgroundDucking.js";
 import { subscribeBackgroundMusicPause } from "./backgroundMusicPause.js";
 import { backgroundFocusDestination, BGM_FOCUS, setBackgroundFocus, subscribeBackgroundFocus } from "./backgroundFocus.js";
@@ -192,13 +193,7 @@ function recordBackgroundSourceFailure(state, src, error) {
 export async function loadBackgroundBuffer(state, context, src) {
   if (state.bufferCache.has(src)) return state.bufferCache.get(src);
   try {
-    const response = await fetch(src);
-    if (response?.ok === false) {
-      const error = new Error(`Failed to load background music: ${src}`);
-      error.status = response.status;
-      throw error;
-    }
-    const arrayBuffer = await response.arrayBuffer();
+    const arrayBuffer = takePreloadedBackgroundSource(src) ?? await fetchBackgroundSource(src);
     const buffer = await context.decodeAudioData(arrayBuffer);
     state.bufferCache.set(src, buffer);
     state.failedSources?.delete?.(src);

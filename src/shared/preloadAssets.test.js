@@ -25,36 +25,40 @@ import {
 import { battlePreloadAssets, deploymentSocketBase, loginPreloadAssets, playbackAssetSources, preloadImageAssets, preloadLoginAssets, retrySkippedPreloadAssets } from "./preloadAssets.js";
 
 describe("deployment preload asset helpers", () => {
-  it("keeps optional shop images and sound failures outside the home entry barrier", async () => {
-    const assets = loginPreloadAssets({ priority: "home", shopItems: [{ imageUrl: "/optional-shop.webp" }],
+  it("waits on shop images and sounds but tolerates individual supplemental failures", async () => {
+    const assets = loginPreloadAssets({ shopItems: [{ imageUrl: "/optional-shop.webp" }],
       user: { selectedCharacter: "sigrika", ownedCharacters: ["sigrika"] },
       characters: { sigrika: { id: "sigrika" } } });
     expect(assets.criticalImages).toContain(RUNTIME_IMAGE_ASSETS.home[0]);
-    expect(assets.criticalImages).not.toContain("/optional-shop.webp");
-    expect(assets.deferredImages).toContain("/optional-shop.webp");
-    expect(assets.criticalAudio).toEqual([]);
+    expect(assets.criticalImages).toContain("/optional-shop.webp");
+    expect(assets.requiredImages).not.toContain("/optional-shop.webp");
+    expect(assets.homeAudio.length).toBeGreaterThan(0);
     const loadImage = vi.fn(async (src) => {
-      if (assets.deferredImages.includes(src)) throw new Error("404");
+      if (src === "/optional-shop.webp") throw new Error("404");
       return src;
     });
-    const failedSound = async () => { throw new Error("audio unavailable"); };
-    await expect(preloadLoginAssets(assets, { requireComplete: true, loadImage,
+    const failedSound = vi.fn(async () => { throw new Error("audio unavailable"); });
+    await expect(preloadLoginAssets(assets, { requireComplete: (src) => assets.requiredImages.includes(src), loadImage,
       loadAudio: failedSound, loadEffectAudio: failedSound, loadVoiceAudio: failedSound })).resolves.toBeUndefined();
+    expect(loadImage).toHaveBeenCalledWith("/optional-shop.webp");
+    expect(failedSound).toHaveBeenCalledWith(assets.homeAudio[0]);
     await expect(preloadLoginAssets({ criticalImages: ["/required.webp"] }, {
       requireComplete: true, loadImage: async () => { throw new Error("404"); }
     })).rejects.toThrow("Required resources");
   });
-  it("preloads only the selected standard bust in addition to existing accessible portraits", () => {
+  it("preloads public handbook art for new accounts while keeping hidden entries out", () => {
     const assets = loginPreloadAssets({
       characters: {
         sigrika: { id: "sigrika", portrait: "/assets/sigrika_centered.webp" },
-        aemeath: { id: "aemeath", portrait: "/assets/Aemeath_centered.webp" }
+        aemeath: { id: "aemeath", portrait: "/assets/Aemeath_centered.webp" },
+        baconbits: { id: "baconbits", portraitUrl: "/hidden-baconbits.webp" }
       },
-      user: { selectedCharacter: "aemeath", ownedCharacters: ["sigrika", "aemeath"] },
+      user: { selectedCharacter: "aemeath", ownedCharacters: ["aemeath"] },
       tracks: {}, skillVoices: {}, systemVoices: {}
     });
     expect(assets.criticalImages).toContain("/assets/characters/handbook-chibi-sprites/aemeath.webp");
-    expect(assets.criticalImages).not.toContain("/assets/characters/handbook-chibi-sprites/sigrika.webp");
+    expect(assets.criticalImages).toContain("/assets/characters/handbook-chibi-sprites/sigrika.webp");
+    expect(assets.criticalImages).not.toContain("/hidden-baconbits.webp");
     expect(assets.criticalImages).not.toContain("/assets/characters/handbook-chibi-sprites/denia.webp");
   });
 

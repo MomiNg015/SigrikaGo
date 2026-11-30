@@ -2,7 +2,8 @@ import { useEffect } from "react";
 import { MUSIC_TRACKS } from "../shared/musicLibrary.js";
 import { api } from "../api/client.js";
 import { loginPreloadAssets, preloadLoginAssets } from "../shared/preloadAssets.js";
-import { preloadHomeReady, preloadPlayerWindows } from "./homeReadyPreload.js";
+import { preloadBackgroundSource } from "../audio/backgroundMusicSources.js";
+import { preloadHomeReady } from "./homeReadyPreload.js";
 import { loadPublicCharacterCatalog } from "./characterCatalog.js";
 import { loadMusicTrackCatalog } from "./musicTrackCatalog.js";
 import { shouldFinishPreloadAsHome, shouldShowStartupPreload } from "./sessionState.js";
@@ -51,25 +52,30 @@ export function useStartupPreload({
           setView("preloading");
         }
         setAssetProgress(0);
-        const [nextCharacters, nextMusicTracks] = await Promise.all([
+        const [nextCharacters, nextMusicTracks, catalogItems] = await Promise.all([
           loadPublicCharacterCatalog({ token }),
           loadMusicTrackCatalog({ token }).catch((error) => {
             if (error.status === 401 || error.status === 403) throw error;
             return MUSIC_TRACKS;
-          })
+          }),
+          loadStartupCatalogItems(token)
         ]);
         if (cancelled) return;
         setCharacters(nextCharacters);
         setMusicTracks(nextMusicTracks);
-        await Promise.all([preloadHomeReady(), preloadLoginAssets(loginPreloadAssets({
-          priority: "home",
+        const assets = loginPreloadAssets({
           characters: nextCharacters,
           user: data.user,
+          shopItems: catalogItems,
           tracks: nextMusicTracks
-        }), {
+        });
+        const requiredImages = new Set(assets.requiredImages);
+        const homeAudio = new Set(assets.homeAudio);
+        await Promise.all([preloadHomeReady(), preloadLoginAssets(assets, {
           concurrency: 6,
-          taskTimeoutMs: 20000,
-          requireComplete: true,
+          taskTimeoutMs: 8000,
+          requireComplete: (src) => requiredImages.has(src),
+          loadAudio: (src) => preloadBackgroundSource(src, { retain: homeAudio.has(src) }),
           onProgress: (progress) => {
             if (!cancelled) setAssetProgress(Math.min(progress, 0.99));
           }
@@ -89,8 +95,6 @@ export function useStartupPreload({
           matchSuccess: matchSuccessRef.current
         })) {
           setView("home");
-          void preloadPlayerWindows();
-          void warmCatalogImages(token, () => cancelled).catch(() => {});
         }
       })
       .catch((error) => {
@@ -151,14 +155,8 @@ export function useStartupPreload({
   ]);
 }
 
-async function warmCatalogImages(token, isCancelled) {
+async function loadStartupCatalogItems(token) {
   const catalogs = await Promise.all(["/api/shop", "/api/items/inventory", "/api/recruitment"]
-    .map((path) => api(path, { token }).catch(() => ({ items: [] }))));
-  if (isCancelled()) return;
-  await preloadLoginAssets({ images: [
-    "/assets/home/warehouse-box-overhead.webp",
-    ...catalogs.flatMap((catalog) => (catalog.items ?? []).map((item) => item.imageUrl))
-  ] }, {
-    concurrency: 2, taskTimeoutMs: 8000
-  });
+    .map((path) => api(path, { token }).catch(() => null)));
+  return catalogs.flatMap((catalog) => catalog?.items ?? []);
 }

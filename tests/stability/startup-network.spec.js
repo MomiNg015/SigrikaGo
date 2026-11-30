@@ -1,6 +1,35 @@
 import { expect, test } from "@playwright/test";
 import { registerPlayer } from "./helpers.js";
 
+test("waits for actual catalog imagery and home music on a cold login", async ({ page }) => {
+  const auth = await registerPlayer(page.context(), "cl");
+  const headers = { Authorization: `Bearer ${auth.token}` };
+  expect((await page.request.post("/api/onboarding-story/completed", { headers })).ok()).toBe(true);
+  expect((await page.request.post("/api/home-onboarding/start", { headers })).ok()).toBe(true);
+  expect((await page.request.post("/api/home-onboarding/finish", { headers, data: { outcome: "skipped" } })).ok()).toBe(true);
+
+  const imagePath = "/assets/items/recruitment-poster.webp?cold-start=1";
+  await page.route("**/api/items/inventory", (route) => route.fulfill({ json: { items: [{ imageUrl: imagePath }] } }));
+  let releaseImage;
+  const imageGate = new Promise((resolve) => { releaseImage = resolve; });
+  await page.route(`**${imagePath}`, async (route) => {
+    await imageGate;
+    await route.continue();
+  });
+  const inventoryImageRequest = page.waitForRequest((request) => request.url().endsWith(imagePath));
+  const homeMusicResponse = page.waitForResponse((response) =>
+    response.url().endsWith("/assets/music/main_bgm.ogg") && response.ok());
+  try {
+    await page.goto("/");
+    const [, music] = await Promise.all([inventoryImageRequest, homeMusicResponse]);
+    expect(await music.finished()).toBeNull();
+    await expect(page.getByRole("button", { name: "打开履历" })).toHaveCount(0);
+  } finally {
+    releaseImage();
+  }
+  await expect(page.getByRole("button", { name: "打开履历" })).toBeVisible({ timeout: 45_000 });
+});
+
 test("keeps the session through a startup 503 and reaches home despite optional catalog failures", async ({ page }, testInfo) => {
   test.setTimeout(60_000);
   const auth = await registerPlayer(page.context(), "nw");

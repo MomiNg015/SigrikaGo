@@ -21,6 +21,13 @@ test("serves the built app with production-like cache boundaries", async ({ requ
   expect(runtimeAsset.headers()["cache-control"] ?? "").not.toContain("immutable");
   expect(runtimeAsset.headers()["cache-control"] ?? "").not.toContain("max-age=31536000");
   expect(runtimeAsset.headers()["cache-control"]).toContain("no-cache");
+  const etag = runtimeAsset.headers().etag;
+  expect(etag).toBeTruthy();
+  const revalidated = await request.get("/assets/effects/changli-fire-phoenix.svg", {
+    headers: { "If-None-Match": etag }
+  });
+  expect(revalidated.status()).toBe(304);
+  expect(await revalidated.body()).toHaveLength(0);
 
   const health = await request.get("/api/health");
   expect(health.status()).toBe(200);

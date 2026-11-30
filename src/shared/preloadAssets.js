@@ -22,7 +22,7 @@ import { gameModeSkillEnabled } from "./gameModes.js";
 import { SIGRIKA_CANDY_DUEL } from "./sigrikaCandyArc.js";
 import { voiceSourceCandidates } from "./systemVoices.js";
 import { resolveCharacterPortrait } from "./characterPortraits.js";
-import { resolveHandbookPortrait } from "./handbookPortraits.js";
+import { resolveHandbookPortrait, shouldShowHandbookPortrait } from "./handbookPortraits.js";
 import { resultCharacterPortraitUrls } from "./resultCharacterPortraits.js";
 
 export function deploymentSocketBase(locationLike = globalThis.location) {
@@ -36,7 +36,6 @@ export function playbackAssetSources(playback) {
 }
 
 export function loginPreloadAssets({
-  priority = "all",
   characters = {},
   user = null,
   ownedCharacters = user?.ownedCharacters,
@@ -51,7 +50,8 @@ export function loginPreloadAssets({
 } = {}) {
   const accessibleCharacterIds = accessibleIds(ownedCharacters);
   const hasUserScope = user || ownedCharacters || ownedDecorations || ownedMusicIds;
-  const visibleCharacters = Object.values(characters).filter((character) => {
+  const catalogCharacters = Object.values(characters);
+  const visibleCharacters = catalogCharacters.filter((character) => {
     const characterId = canonicalCharacterId(character?.id ?? character?.slug);
     return !hasUserScope || accessibleCharacterIds.has(characterId);
   });
@@ -79,18 +79,29 @@ export function loginPreloadAssets({
     ? SIGRIKA_CORRUPTION_MUSIC.home
     : null;
 
-  const criticalImages = compactUnique([
-    ...visibleCharacters.map((character) => resolveCharacterPortrait(character, { variant: "avatar" })),
-    ...(homeCharacter ? [resolveHandbookPortrait(homeCharacter, { user, itemEffects: user?.itemEffects, chibi: true }).src] : []),
-    ...equippedCostumes.flatMap((costume) => [costume?.portraitUrl, costume?.candyEffectPortraitUrl]),
+  const requiredImages = compactUnique([
     ...RUNTIME_IMAGE_ASSETS.home,
+    ...(homeCharacter ? [
+      resolveCharacterPortrait(homeCharacter, { variant: "avatar" }),
+      resolveHandbookPortrait(homeCharacter, { user, itemEffects: user?.itemEffects, chibi: true }).src
+    ] : []),
+    ...equipmentAssets.map((asset) => asset?.imageUrl),
+    ...(corruptionHomeTrack ? RUNTIME_IMAGE_ASSETS.corruption : [])
+  ]);
+  const criticalImages = compactUnique([
+    ...requiredImages,
+    ...visibleCharacters.map((character) => resolveCharacterPortrait(character, { variant: "avatar" })),
+    ...catalogCharacters.filter((character) => {
+      const id = canonicalCharacterId(character?.id ?? character?.slug);
+      return shouldShowHandbookPortrait(id, accessibleCharacterIds.has(id));
+    }).map((character) => resolveHandbookPortrait(character, { user, itemEffects: user?.itemEffects, chibi: true }).src),
+    ...equippedCostumes.flatMap((costume) => [costume?.portraitUrl, costume?.candyEffectPortraitUrl]),
     ...RUNTIME_IMAGE_ASSETS.shop,
-    ...(user?.sigrikaCandyArc?.corrupted === true ? RUNTIME_IMAGE_ASSETS.corruption : []),
+    "/assets/home/warehouse-box-overhead.webp",
     ...Object.values(RECRUITMENT_ITEMS).map((item) => item?.imageUrl),
     ...recruitmentSurfaceImages(),
     ...shopItems.map((item) => item?.imageUrl),
     ...inventoryItems.map((item) => item?.imageUrl),
-    ...equipmentAssets.map((asset) => asset?.imageUrl),
     ...visibleDecorations.flatMap((decoration) => [
       decoration.previewImageUrl,
       decoration.images?.black,
@@ -101,32 +112,23 @@ export function loginPreloadAssets({
   const images = criticalImages;
 
   const voiceAudio = characterVoiceSources(visibleCharacters, skillVoices, systemVoices);
+  const homeAudio = compactUnique([
+    ...playbackAssetSources(corruptionHomeTrack?.playback),
+    ...visibleTracks.filter((track) => track.type === MUSIC_TYPES.home).flatMap((track) => playbackAssetSources(track.playback))
+  ]);
   const criticalAudio = compactUnique([
+    ...homeAudio,
     ...voiceAudio,
     ...RUNTIME_AUDIO_ASSETS.interaction,
     MATCH_SUCCESS_SOUND,
     VICTORY_SOUND,
     DEFEAT_SOUND,
-    ...playbackAssetSources(corruptionHomeTrack?.playback),
     ...visibleTracks.flatMap((track) => playbackAssetSources(track?.playback))
   ]);
   const deferredAudio = [];
   const audio = criticalAudio;
 
-  if (priority === "home") {
-    const required = new Set(compactUnique([
-      ...RUNTIME_IMAGE_ASSETS.home,
-      ...(homeCharacter ? [
-        resolveCharacterPortrait(homeCharacter, { variant: "avatar" }),
-        resolveHandbookPortrait(homeCharacter, { user, itemEffects: user?.itemEffects, chibi: true }).src
-      ] : []),
-      ...equipmentAssets.map((asset) => asset?.imageUrl),
-      ...(user?.sigrikaCandyArc?.corrupted === true ? RUNTIME_IMAGE_ASSETS.corruption : [])
-    ]));
-    return { voiceAudio, images, audio, criticalImages: [...required],
-      deferredImages: images.filter((src) => !required.has(src)), criticalAudio: [], deferredAudio: audio };
-  }
-  return { voiceAudio, criticalImages, deferredImages, images, criticalAudio, deferredAudio, audio };
+  return { requiredImages, homeAudio, voiceAudio, criticalImages, deferredImages, images, criticalAudio, deferredAudio, audio };
 }
 
 export function battlePreloadAssets({
@@ -286,14 +288,17 @@ export async function preloadLoginAssets(assets, {
     const failed = [];
     await runPreloadTasks(criticalTasks, {
       concurrency,
-      onSkipped: (src) => { failed.push(src); onSkipped(src); },
+      onSkipped: (src) => {
+        if (requireComplete === true || (typeof requireComplete === "function" && requireComplete(src))) failed.push(src);
+        onSkipped(src);
+      },
       taskTimeoutMs,
       onComplete: () => {
         completed += 1;
         onProgress(completed / criticalTasks.length);
       }
     });
-    if (requireComplete && failed.length) {
+    if (failed.length) {
       const remaining = [];
       await runPreloadTasks(criticalTasks.filter((task) => failed.includes(task.src)), {
         concurrency, taskTimeoutMs,
@@ -390,7 +395,7 @@ function preloadImage(src) {
 
 async function preloadFetch(src) {
   if (!src) return null;
-  const response = await fetch(src, { cache: "force-cache" });
+  const response = await fetch(src);
   if (!response.ok) throw new Error(`Failed to preload ${src}`);
   return response.arrayBuffer();
 }

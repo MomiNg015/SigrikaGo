@@ -2,6 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { act, cleanup, render, waitFor } from "@testing-library/react";
 import { BackgroundMusic } from "./backgroundMusic.jsx";
+import { preloadBackgroundSource } from "./backgroundMusicSources.js";
 import { ModalDialog } from "../modals/modalComponents.jsx";
 import { DEFAULT_AUDIO_SETTINGS } from "./audioSettings.js";
 import { requestBackgroundMusicPause } from "./backgroundMusicPause.js";
@@ -31,6 +32,7 @@ it("filters local windows without restarting playback, preserves mute and reuses
   vi.stubGlobal("AudioContext", class { constructor() { return context; } });
   vi.stubGlobal("fetch", vi.fn(async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(1) })));
   const track = { id: "home", playback: { src: "/home.ogg", loop: true } };
+  await preloadBackgroundSource(track.playback.src, { retain: true });
   function scene({ open = false, nested = false, windowFocused = false, muted = false, music = track } = {}) {
     return <>
       <BackgroundMusic track={music} windowFocused={windowFocused} audioSettings={{ ...DEFAULT_AUDIO_SETTINGS, muted: { bgm: muted } }} />
@@ -40,6 +42,7 @@ it("filters local windows without restarting playback, preserves mute and reuses
   }
   const view = render(scene());
   await waitFor(() => expect(sources).toHaveLength(1));
+  expect(fetch).toHaveBeenCalledExactlyOnceWith(track.playback.src);
   view.rerender(scene({ open: true, nested: true }));
   expect(filter.frequency.exponentialRampToValueAtTime).toHaveBeenLastCalledWith(900, 1.5);
   view.rerender(scene({ open: true, muted: true }));

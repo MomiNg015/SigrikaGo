@@ -39,7 +39,7 @@ describe("App startup preload wiring", () => {
     const source = readFileSync(new URL("./useStartupPreload.js", import.meta.url), "utf8");
 
     expect(source).toContain("concurrency: 6");
-    expect(source).toContain("requireComplete: true");
+    expect(source).toContain("requireComplete: (src) => requiredImages.has(src)");
     expect(source).toContain("preloadHomeReady()");
     expect(source).not.toContain("retrySkippedPreloadAssets");
   });

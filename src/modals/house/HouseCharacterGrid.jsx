@@ -2,7 +2,7 @@ import { observeCardList } from "../../ui/observeCardList.js";
 import { useEffect, useRef, useState } from "react";
 import { canonicalCharacterId } from "../../shared/characterAliases.js";
 import { characterThemeStyle } from "../../shared/characterDisplay.js";
-import { resolveHandbookPortrait } from "../../shared/handbookPortraits.js";
+import { resolveHandbookPortrait, shouldShowHandbookPortrait } from "../../shared/handbookPortraits.js";
 import { activeCharacterItemEffects } from "./houseStats.js";
 import CharacterCandyBorder from "../../shared/CharacterCandyBorder.jsx";
 import { HANDBOOK_STRIP_LAYOUT, HANDBOOK_STRIP_PAGE_SIZE, handbookStripArtStyle, handbookStripPage } from "./handbookStrips.js";
@@ -75,7 +75,7 @@ export default function HouseCharacterGrid(props) {
           const isOwned = owned.has(id);
           const canInteract = isOwned && !sigrikaCorrupted;
           const displayName = sigrikaCorrupted && id === "sigrika" ? "西格莉卡？" : character.name;
-          const hideIntel = id === "baconbits" && !isOwned;
+          const hideIntel = !shouldShowHandbookPortrait(id, isOwned);
           const isExpanded = canInteract && expanded === character.id;
           const portrait = hideIntel ? null : resolveHandbookPortrait(character, { itemEffects, user, chibi: true });
           const catalogIndex = currentPage * HANDBOOK_STRIP_PAGE_SIZE + index;
