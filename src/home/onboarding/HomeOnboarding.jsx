@@ -225,7 +225,6 @@ export default function HomeOnboarding({ character, overlaySetters, saving, erro
       </div> : <div ref={panelRef} style={panelStyle} className="home-guide-panel" aria-hidden={!panelReady}>
         <NpcDialogue bubble={npcBubble} revealAll={revealed} portraitDetached={portrait.standard} />
       </div>}
-      {!ready && <span className="home-guide-status" role="status">正在准备介绍的窗口…</span>}
       {!step.choice && portrait.standard && <div className="home-guide-portrait-layer" style={panelStyle} aria-hidden="true">
         <NpcDialoguePortrait bubble={npcBubble} />
       </div>}

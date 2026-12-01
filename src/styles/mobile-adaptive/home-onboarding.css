@@ -115,10 +115,7 @@
   overflow-wrap: anywhere;
 }
 
-.home-guide-feedback { top: auto; bottom: 14px; transform: translateX(-50%); }
-.home-guide-status,
-.home-guide-feedback { color: white; }
-.home-guide-status { position: absolute; top: 66px; left: 50%; transform: translateX(-50%); }
+.home-guide-feedback { top: auto; bottom: 14px; transform: translateX(-50%); color: white; }
 .home-guide-feedback button { min-height: 44px; }
 
 .app-shell .home-onboarding .home-guide-scrim { height: 100% !important; }

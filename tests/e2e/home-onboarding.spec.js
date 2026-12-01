@@ -117,6 +117,7 @@ test.describe("animated home guide avatar stability", () => {
             if (root.dataset.placementReady === 'false') {
               window.__placementFrames.waiting += 1;
               if (visible || avatarVisible) window.__placementFrames.failures.push(`${step.id}: visible before placement`);
+              if (root.querySelector('[role="status"]')) window.__placementFrames.failures.push(`${step.id}: waiting notice`);
             }
             if (visible && !window.__placementFrames.first[step.id]) {
               window.__placementFrames.first[step.id] = { top: a.top, left: a.left };
@@ -205,7 +206,7 @@ test.describe("animated home guide avatar stability", () => {
     for (const step of HOME_ONBOARDING_STEPS) {
       await expect(page.locator(".home-onboarding")).toHaveAttribute("data-step", step.id);
       if (step.target || step.surface) await expect(page.locator(".home-guide-spotlight")).toBeVisible();
-      await expect(page.locator(".home-guide-status")).toHaveCount(0);
+      await expect(page.locator(".home-onboarding").getByRole("status")).toHaveCount(0);
       if (step.text) {
         // Observe real typing; click-to-reveal is covered by the deterministic DOM tests.
         await expect(page.locator(".home-guide-panel p")).toHaveText(step.text);

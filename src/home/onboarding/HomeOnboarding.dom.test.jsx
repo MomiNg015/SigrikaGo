@@ -104,10 +104,14 @@ describe("home guide interaction boundary", () => {
     expect(container.querySelector("p").textContent).toBe("对了，之前光聊围棋了，还没向你介绍我们围棋部呢。");
     expect(screen.queryByRole("button", { name: "点击任意位置继续" })).toBeNull();
     fireEvent.click(dialogue);
-    expect(screen.getByText("正在准备介绍的窗口…")).toBeTruthy();
+    const guide = screen.getByRole("dialog", { name: "主界面引导" });
+    expect(guide.dataset.step).toBe("handbook");
+    expect(guide.dataset.placementReady).toBe("false");
+    expect(screen.queryByRole("status")).toBeNull();
     // Missing target never advances or consumes the tour, but skip is always available.
     fireEvent.click(container.querySelector(".home-guide-advance-plane"));
-    expect(screen.getByText("正在准备介绍的窗口…")).toBeTruthy();
+    expect(guide.dataset.step).toBe("handbook");
+    expect(screen.getByRole("button", { name: "跳过引导" }).disabled).toBe(false);
   });
 });
 
