@@ -2,9 +2,9 @@
 
 ## 2026-11-30 登录与注册交互样板
 
-A2 样板使用数据库网格和数据分区。字段提示及错误右对齐，有内容时才占行。提交失败提示左对齐，随文本行数调整高度。登录与注册按钮居中，登录操作显示 `START！`，验证码使用带干扰线的浅底彩色图。
+[登录与注册样板](./design-samples/auth-forms-2026-11-30/index.html)在 Vite 开发预览里复用原登录注册组件、校园纸卡硬阴影和看板娘的出框构图。三个方向是课业便签、入部登记簿和社团信封，后两者分别使用游戏里的手册棋子和邮箱信封素材。登录显示 `START！`。样板使用本地接口数据和浅底彩色验证码。
 
-[登录与注册样板](./design-samples/auth-forms-2026-11-30/index.html)在 Vite 开发预览里复用原登录注册组件和看板娘的出框构图。清爽绿屏、数据行和校验面板延续履历平板的整卡配色。标题和表单文字统一使用 Dotted Songti Circle，样板使用本地接口数据展示校验状态。验证码错误反馈位于图片验证字段内，修改验证码或换图可清除提示。
+课业便签样板与正式页面共用样式。字段标题加粗，与右对齐的字段提示同排单行显示。注册按钮显示「登记」，提交失败提示在按钮左侧自然换行。
 
 残星会三套服装集齐后开放信物，玩家可用信物定向招募娜波摩。详见[项目概览](system-design/01-project-overview.md)。
 
@@ -263,7 +263,7 @@ A2 样板使用数据库网格和数据分区。字段提示及错误右对齐�
 
 登录前资源加载页的 Tip 标签与文字作为整体居中，在进度条下方增加小字「（第一次加载需要2-3分钟，请耐心等待）」。提示通过共享加载组件的可选 `progressNote` 传入，只用于登录入口，不影响对局加载。登录／注册卡片采用不透明的主题纸色，隐藏卡片内部网格；按后续反馈移除右上角新增的棋子及十字线装饰。
 
-登录与注册的字段名与右侧提示统一按首行文字基线对齐，校验错误仍显示在标题右侧；注册错误替换原规则提示，修正后恢复，保留 `aria-describedby` 和首次错误聚焦。重复用户名的服务端错误归入用户名字段，独立于本地校验保存，直到修改该字段才清除；修改凭据同时清除旧的表单级错误。两页保持 10px 表单间距、30px 用户名标题行和 24px 密码标题行。卡片底部预留 48px，公共错误在该区域最多显示两行，避开提交按钮阴影；普通长接口提示可完整显示，更长说明保留原文并支持聚焦后键盘滚动。错误不增加表单行或改变卡片宽高。手机端滚动容器采用完整可用宽度和至少 6px 的安全区横向留白，保证边框和右侧硬阴影完整。减少动态效果模式的登录按钮规则需覆盖全局悬停位移，避免边缘命中时出现 1px 抖动。桌面及 390／360／320px 浏览器回归覆盖两种模式、长错误可读性、旧提示清除和卡片阴影边界。
+正式登录和注册采用暖色横线纸卡。输入框沿用卡片的 3px 粗描边，配 3px 硬阴影。字段标题加粗，同排提示和错误右对齐并限制为一行，超宽时以省略号显示。页眉主标题随可用宽度放大。窄高提交按钮从卡片底边出框，右沿内收 2em 并逆时针倾斜 5 度。提交失败提示在按钮左侧自然换行。手机竖屏卡片水平居中，空间充足时垂直居中，短屏可滚动，看板娘从卡片左侧出框。验证码仍由服务端生成，校验失败后清空答复、刷新图片，焦点返回验证码字段，错误显示在该字段标题旁。桌面和 390／360／320px 竖屏覆盖两种模式。
 
 ### 2026-10-21 内测成就／个性化开关
 
@@ -1176,7 +1176,7 @@ IRIS 旧分支现已合入 master，补齐[历史贴边入口原型](../public/i
 
 ## Achievement And Personalization Note
 
-- 用户名注册/搜索校验允许中文、日文、韩文、半角英文、数字和下划线；按显示宽度限制为最多 8 个半角字符宽度，等价于最多 4 个中日韩字符或 8 个半角字符。注册页把用户名、密码和确认密码规范放在输入框 placeholder 中，用户开始输入后自然隐藏；失焦或提交时才在对应字段下方显示错误。登录与注册主提交按钮分别使用“开门！”和“登记入部信息”，密码可见性按钮保持 44px 点击区，但 Bright School 悬停只改变图标色，不再铺整块粉色底。 Legacy startup cleanup trims overlong existing usernames to the trailing 8 display-width units and adds a short numeric marker only when needed to preserve username uniqueness.
+- 用户名注册/搜索校验允许中文、日文、韩文、半角英文、数字和下划线；按显示宽度限制为最多 8 个半角字符宽度，等价于最多 4 个中日韩字符或 8 个半角字符。注册表单在字段标题右侧显示规则和校验反馈，密码可见性按钮保持 44px 点击区，但 Bright School 悬停只改变图标色，不再铺整块粉色底。 Legacy startup cleanup trims overlong existing usernames to the trailing 8 display-width units and adds a short numeric marker only when needed to preserve username uniqueness.
 - 成就系统以 `Achievement`、`AchievementRewardAsset`、`UserAchievement`、`AchievementCounter` 和 `UserAchievementEquipment` 为核心模型；启动时 `ensureAchievementSchema` 会先于角色/商店种子任务运行，为旧 SQLite 自动补表，并为 `Character` 补 `source`、`cvName`、`cvUrl`、`illustName`、`illustUrl` 字段，为 `Decoration` 补 `source` 字段，为 `ShopItem` 补 `source`、`illustName`、`illustUrl` 字段。玩家侧 `/api/achievements` 返回合并后的成就列表与本次新解锁成就，`/api/me/achievement-equipment` 读写称号、徽章和用户名背景装备；成就目标本体由代码/种子维护，后台 `/api/admin/achievements` 只允许修改成就名、成就内容、奖励资产和排序，`/api/admin/achievement-reward-assets` 继续管理奖励资产并写审计日志。
 - `/api/me`、`GET/PATCH /api/me/achievement-equipment` 会同时返回 `achievementEquipment` 装备 id 与 `achievementEquipmentAssets` / `equipmentAssets` 奖励资产显示数据；socket 登录用户、排行榜和社交用户列表/资料也会批量附加 `achievementEquipmentAssets`。前端通过共享 `UserIdentity` 在对弈玩家名、房间成员、排行榜、好友/黑名单、资料卡、观战列表和结算赢家名等完整用户展示点渲染称号、徽章和用户名背景；好友/黑名单列表行只展示状态、常用角色、用户名和操作入口，不再展示段位或积分，详细资料仍保留完整统计。好友列表和房间成员操作区不再展示未实现的“密谈”，保留操作在各自横向按钮区内等宽分布。
 - 对局界面的房间成员列表复用 `UserIdentity` 显示普通用户名、称号和徽章，但显式关闭用户名背景/铭牌，避免桌面端固定成员列为铭牌槽预留宽度后截断合法用户名；对局双方主玩家条以及成员详细资料仍保留完整身份装饰。

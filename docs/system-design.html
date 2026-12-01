@@ -54,8 +54,8 @@
 <body>
 <h1>SigrikaGo 系统设计</h1>
 <h2>2026-11-30 登录与注册交互样板</h2>
-<p>A2 样板使用数据库网格和数据分区。字段提示及错误右对齐，有内容时才占行。提交失败提示左对齐，随文本行数调整高度。登录与注册按钮居中，登录操作显示 <code>START！</code>，验证码使用带干扰线的浅底彩色图。</p>
-<p><a href="./design-samples/auth-forms-2026-11-30/index.html">登录与注册样板</a>在 Vite 开发预览里复用原登录注册组件和看板娘的出框构图。清爽绿屏、数据行和校验面板延续履历平板的整卡配色。标题和表单文字统一使用 Dotted Songti Circle，样板使用本地接口数据展示校验状态。验证码错误反馈位于图片验证字段内，修改验证码或换图可清除提示。</p>
+<p><a href="./design-samples/auth-forms-2026-11-30/index.html">登录与注册样板</a>在 Vite 开发预览里复用原登录注册组件、校园纸卡硬阴影和看板娘的出框构图。三个方向是课业便签、入部登记簿和社团信封，后两者分别使用游戏里的手册棋子和邮箱信封素材。登录显示 <code>START！</code>。样板使用本地接口数据和浅底彩色验证码。</p>
+<p>课业便签样板与正式页面共用样式。字段标题加粗，与右对齐的字段提示同排单行显示。注册按钮显示「登记」，提交失败提示在按钮左侧自然换行。</p>
 <p>残星会三套服装集齐后开放信物，玩家可用信物定向招募娜波摩。详见<a href="system-design/01-project-overview.md">项目概览</a>。</p>
 <h2>校园活页信纸</h2>
 <p>普通 Bright School 的 NPC 对话与玩家邮件使用蓝线活页信纸，桌面立绘区采用薄荷格纹，竖屏对话区使用单栏横线。玩家邮箱采用统一薄荷色文件夹，黄色封口与浅色开口信封区分阅读状态，查看中的卡片持续压下。公告与更新日志使用校园头版，未读短讯带发光 New 标记。邮箱虚线下的收件登记条显示未读数、附件待领取邮件数和邮件总数。隐藏滚动条的玩家卡片列表通过底部无底色 V 形标记提示仍可下滑。详见<a href="./system-design/06-ui-theme-mobile.md">界面主题</a>。</p>
@@ -193,7 +193,7 @@
 <p>正式界面的默认字体统一为项目已有的霞鹜漫黑（LXGW Marker Gothic），覆盖玩家端、后台、各主题、表单、普通数字与棋盘坐标，并清理组件内硬编码的旧字体。现有 WuWa 使用位置、字形范围和样式不变；IRIS 入口及窗口全部保留原字体。字体资产与字号、字重、布局保持原有配置，详情见 <a href="./system-design/06-ui-theme-mobile.md">UI 主题分篇</a>。</p>
 <h3>2026-10-21 加载与登录注册页细节整改</h3>
 <p>登录前资源加载页的 Tip 标签与文字作为整体居中，在进度条下方增加小字「（第一次加载需要2-3分钟，请耐心等待）」。提示通过共享加载组件的可选 <code>progressNote</code> 传入，只用于登录入口，不影响对局加载。登录／注册卡片采用不透明的主题纸色，隐藏卡片内部网格；按后续反馈移除右上角新增的棋子及十字线装饰。</p>
-<p>登录与注册的字段名与右侧提示统一按首行文字基线对齐，校验错误仍显示在标题右侧；注册错误替换原规则提示，修正后恢复，保留 <code>aria-describedby</code> 和首次错误聚焦。重复用户名的服务端错误归入用户名字段，独立于本地校验保存，直到修改该字段才清除；修改凭据同时清除旧的表单级错误。两页保持 10px 表单间距、30px 用户名标题行和 24px 密码标题行。卡片底部预留 48px，公共错误在该区域最多显示两行，避开提交按钮阴影；普通长接口提示可完整显示，更长说明保留原文并支持聚焦后键盘滚动。错误不增加表单行或改变卡片宽高。手机端滚动容器采用完整可用宽度和至少 6px 的安全区横向留白，保证边框和右侧硬阴影完整。减少动态效果模式的登录按钮规则需覆盖全局悬停位移，避免边缘命中时出现 1px 抖动。桌面及 390／360／320px 浏览器回归覆盖两种模式、长错误可读性、旧提示清除和卡片阴影边界。</p>
+<p>正式登录和注册采用暖色横线纸卡。输入框沿用卡片的 3px 粗描边，配 3px 硬阴影。字段标题加粗，同排提示和错误右对齐并限制为一行，超宽时以省略号显示。页眉主标题随可用宽度放大。窄高提交按钮从卡片底边出框，右沿内收 2em 并逆时针倾斜 5 度。提交失败提示在按钮左侧自然换行。手机竖屏卡片水平居中，空间充足时垂直居中，短屏可滚动，看板娘从卡片左侧出框。验证码仍由服务端生成，校验失败后清空答复、刷新图片，焦点返回验证码字段，错误显示在该字段标题旁。桌面和 390／360／320px 竖屏覆盖两种模式。</p>
 <h3>2026-10-21 内测成就／个性化开关</h3>
 <p><code>src/shared/profileFeatures.js</code> 的 <code>PROFILE_CUSTOMIZATION_ENABLED</code> 暂设为 <code>false</code>：成就／个性化按钮保留点击与键盘激活，统一显示普通 info toast「暂未开放，敬请期待w」，应用层仍阻止打开对应弹窗；首页账号刷新继续执行，但不分发成就达成回调；统一 toast 队列过滤 <code>achievement</code> 类别，覆盖商城、服装、招募与仓库等来源。服务端 <code>evaluateAchievementsForUser</code> 同步提前返回空解锁列表，暂停条件扫描、自动解锁及补发奖励。现有成就数据、历史计数、后台配置及授予代码保留，内测结束后可由同一开关恢复。</p>
 <p>DOM 回归覆盖两个入口的真实 toast 队列提示、弹窗关闭门禁、成就回调与通知抑制；服务端测试覆盖关闭时不扫描、不解锁、不发奖及重新启用后的原有行为。</p>
@@ -1105,7 +1105,7 @@
 </ul>
 <h2>Achievement And Personalization Note</h2>
 <ul>
-<li>用户名注册/搜索校验允许中文、日文、韩文、半角英文、数字和下划线；按显示宽度限制为最多 8 个半角字符宽度，等价于最多 4 个中日韩字符或 8 个半角字符。注册页把用户名、密码和确认密码规范放在输入框 placeholder 中，用户开始输入后自然隐藏；失焦或提交时才在对应字段下方显示错误。登录与注册主提交按钮分别使用“开门！”和“登记入部信息”，密码可见性按钮保持 44px 点击区，但 Bright School 悬停只改变图标色，不再铺整块粉色底。 Legacy startup cleanup trims overlong existing usernames to the trailing 8 display-width units and adds a short numeric marker only when needed to preserve username uniqueness.</li>
+<li>用户名注册/搜索校验允许中文、日文、韩文、半角英文、数字和下划线；按显示宽度限制为最多 8 个半角字符宽度，等价于最多 4 个中日韩字符或 8 个半角字符。注册表单在字段标题右侧显示规则和校验反馈，密码可见性按钮保持 44px 点击区，但 Bright School 悬停只改变图标色，不再铺整块粉色底。 Legacy startup cleanup trims overlong existing usernames to the trailing 8 display-width units and adds a short numeric marker only when needed to preserve username uniqueness.</li>
 </ul>
 <ul>
 <li>成就系统以 <code>Achievement</code>、<code>AchievementRewardAsset</code>、<code>UserAchievement</code>、<code>AchievementCounter</code> 和 <code>UserAchievementEquipment</code> 为核心模型；启动时 <code>ensureAchievementSchema</code> 会先于角色/商店种子任务运行，为旧 SQLite 自动补表，并为 <code>Character</code> 补 <code>source</code>、<code>cvName</code>、<code>cvUrl</code>、<code>illustName</code>、<code>illustUrl</code> 字段，为 <code>Decoration</code> 补 <code>source</code> 字段，为 <code>ShopItem</code> 补 <code>source</code>、<code>illustName</code>、<code>illustUrl</code> 字段。玩家侧 <code>/api/achievements</code> 返回合并后的成就列表与本次新解锁成就，<code>/api/me/achievement-equipment</code> 读写称号、徽章和用户名背景装备；成就目标本体由代码/种子维护，后台 <code>/api/admin/achievements</code> 只允许修改成就名、成就内容、奖励资产和排序，<code>/api/admin/achievement-reward-assets</code> 继续管理奖励资产并写审计日志。</li>

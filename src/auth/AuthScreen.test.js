@@ -41,7 +41,7 @@ describe("AuthScreen submit validation", () => {
     expect(usernameDisplayWidth("Alice_12")).toBe(8);
     expect(validateAuthField("username", "Alice_12")).toBe("");
     expect(validateAuthField("username", "Alice_123")).toContain("\u6700\u591a 4 \u4e2a");
-    expect(validateAuthField("username", "bad-name")).toBe("\u7528\u6237\u540d\u4ec5\u652f\u6301\u4e2d\u6587\u3001\u65e5\u6587\u3001\u97e9\u6587\u3001\u534a\u89d2\u82f1\u6587\u3001\u6570\u5b57\u548c\u4e0b\u5212\u7ebf");
+    expect(validateAuthField("username", "bad-name")).toBe("中日韩字／半角字母数字／_");
     expect(validateAuthField("password", "1234567", { mode: "register" })).toBe("\u65b0\u5bc6\u7801\u9700\u4e3a 8-64 \u4f4d");
     expect(validateAuthField("password", "1234567", { mode: "login" })).toBe("");
     expect(validateAuthField("password", "x".repeat(65), { mode: "register" })).toBe("\u65b0\u5bc6\u7801\u9700\u4e3a 8-64 \u4f4d");
@@ -57,7 +57,7 @@ describe("AuthScreen submit validation", () => {
     })).toEqual({
       ok: false,
       fieldErrors: {
-        username: "\u7528\u6237\u540d\u4ec5\u652f\u6301\u4e2d\u6587\u3001\u65e5\u6587\u3001\u97e9\u6587\u3001\u534a\u89d2\u82f1\u6587\u3001\u6570\u5b57\u548c\u4e0b\u5212\u7ebf",
+        username: "中日韩字／半角字母数字／_",
         password: "\u65b0\u5bc6\u7801\u9700\u4e3a 8-64 \u4f4d",
         confirmPassword: "\u4e24\u6b21\u8f93\u5165\u7684\u5bc6\u7801\u4e0d\u4e00\u81f4"
       }
@@ -70,8 +70,8 @@ describe("AuthScreen submit validation", () => {
   });
 
   it("uses direct Chinese copy for the primary actions", () => {
-    expect(authSubmitText("login")).toBe("开门！");
-    expect(authSubmitText("register")).toBe("登记入部信息");
+    expect(authSubmitText("login")).toBe("START！");
+    expect(authSubmitText("register")).toBe("登记");
   });
 
   it("reports overlong usernames instead of truncating them", () => {
@@ -83,7 +83,7 @@ describe("AuthScreen submit validation", () => {
     const html = renderToStaticMarkup(createElement(AuthScreen, { onAuth: () => {} }));
 
     expect(html).toContain("login-card-container");
-    expect(html).toContain('<main class="auth-screen"><div class="auth-composition">');
+    expect(html).toContain('<main class="auth-screen auth-screen-campus"><div class="auth-composition">');
     expect(html).toContain('<header class="auth-panel-header"><div class="brand-lockup">');
     expect(html).toContain('class="login-title-mascot"');
     expect(html).toContain('aria-hidden="true"');

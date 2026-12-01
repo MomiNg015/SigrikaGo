@@ -1,0 +1,102 @@
+[data-sample]:not([data-sample="notebook"]).app-shell.player-theme-enabled.theme-bright-school.theme-bright-school {
+  --campus-ink: #3d2b25;
+  --campus-rule: #9f8272;
+  --field-radius: 8px;
+  --field-rule: var(--campus-rule);
+  --tab-gap: 8px;
+  --tab-border: 2px solid var(--campus-ink);
+  --tab-bottom: var(--tab-border);
+  --tab-selected-rule: var(--campus-ink);
+  --tab-selected-bottom: var(--tab-border);
+  --tab-radius: 8px;
+  --tab-paper: #fffaf0;
+
+  & .auth-screen .auth-panel.login-card-container.login-card-container {
+    padding-bottom: var(--auth-panel-padding) !important;
+  }
+  & .auth-screen .auth-panel.login-card-container .auth-form .segmented > button {
+    position: relative;
+    box-shadow: 2px 3px 0 var(--campus-ink) !important;
+  }
+  & .auth-screen .auth-panel.login-card-container .auth-form .segmented > button[aria-pressed="true"] {
+    box-shadow: 1px 1px 0 var(--campus-ink) !important;
+  }
+  & .auth-form .auth-field { grid-template-rows: 20px 44px; grid-auto-rows: auto; row-gap: 3px; }
+  & .auth-form .auth-field .auth-label-row small { text-align: right; max-height: none; }
+  & .auth-screen .auth-panel.login-card-container .auth-form .auth-field input[aria-invalid="true"] {
+    background-color: var(--field-error-paper) !important;
+  }
+  & .auth-screen .auth-panel.login-card-container .auth-form .login-submit-btn {
+    position: relative;
+    order: 1;
+    justify-self: center;
+    width: min(100%, 280px);
+    margin-inline: 0 !important;
+    text-align: center;
+  }
+  & .auth-screen .auth-panel .auth-form-feedback {
+    position: static;
+    order: 2;
+    height: auto;
+    max-height: none;
+  }
+  & .auth-screen .auth-panel .auth-form-feedback:not(:has(.form-error)) { display: none; }
+  & .auth-screen .auth-panel .auth-form-feedback .form-error { text-align: left; }
+}
+
+/* B: register rows and the handbook's real stones on the submit control. */
+[data-sample="register"].app-shell.player-theme-enabled.theme-bright-school.theme-bright-school {
+  --tab-selected-paper: #bfe8dd;
+  --field-rule: #7c978c;
+  --field-paper: #f9fcf5;
+  & .auth-form .auth-field {
+    grid-template-columns: 66px minmax(0, 1fr);
+    grid-template-rows: 44px;
+    column-gap: 7px;
+    padding: 5px 6px;
+    border: 1px dashed #a5b8a9;
+    background: #eef6ed;
+  }
+  & .auth-label-row > span { grid-column: 1; }
+  & .auth-field > :is(input, .auth-input-shell, .auth-challenge-controls) { grid-column: 2; grid-row: 1; }
+  & .auth-form .auth-field .auth-label-row small { grid-column: 2; grid-row: 2; }
+  & .auth-challenge-controls { grid-template-columns: minmax(0, 1fr) minmax(61px, 40%); gap: 4px; }
+  & .auth-screen .auth-panel.login-card-container .auth-form .login-submit-btn::after {
+    content: "" !important;
+    position: absolute;
+    inset: auto 6px -5px auto;
+    width: 40px;
+    height: 29px;
+    background: url("/assets/ui/handbook-go-stones.svg") center / contain no-repeat;
+    pointer-events: none;
+  }
+}
+
+/* C: the mailbox envelope lights up next to the selected account tab. */
+[data-sample="letter"].app-shell.player-theme-enabled.theme-bright-school.theme-bright-school {
+  --tab-selected-paper: #c7e5f0;
+  --field-rule: #8c9eae;
+  --field-paper: #fbfdff;
+  & .auth-screen .auth-panel.login-card-container .auth-form .segmented > button {
+    padding-inline: 29px !important;
+  }
+  & .auth-screen .auth-panel.login-card-container .auth-form .segmented > button::before {
+    content: "" !important;
+    position: absolute;
+    inset: 50% auto auto 6px;
+    width: 23px;
+    height: 23px;
+    transform: translateY(-50%) !important;
+    background: url("/assets/mailbox/read-envelope.svg") center / contain no-repeat;
+    pointer-events: none;
+  }
+  & .auth-screen .auth-panel.login-card-container .auth-form .segmented > button[aria-pressed="true"]::before {
+    background-image: url("/assets/mailbox/unread-envelope.svg");
+  }
+  & .auth-form .auth-field {
+    padding: 4px 7px 6px;
+    border: 1px solid #aec1d0;
+    border-radius: 6px;
+    background: linear-gradient(#e2eef5 0 26px, #f2f8fb 26px);
+  }
+}

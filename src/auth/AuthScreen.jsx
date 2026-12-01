@@ -10,7 +10,7 @@ import { useAuthChallenge } from "./useAuthChallenge.js";
 
 export const APP_VERSION_LABEL = `v${packageVersion}`;
 
-export default function AuthScreen({ onAuth, initialMode = "login" }) {
+export default function AuthScreen({ onAuth, initialMode = "login", campusCard = true }) {
   const [mode, setMode] = useState(initialMode);
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -29,6 +29,8 @@ export default function AuthScreen({ onAuth, initialMode = "login" }) {
   const usernameRef = useRef(null);
   const passwordRef = useRef(null);
   const confirmPasswordRef = useRef(null);
+  const focusRejectedChallengeRef = useRef(false);
+  const challengeInputRef = challenge.inputRef;
   const submitLockRef = useRef(false);
   const requestControllerRef = useRef(null);
   const requestVersionRef = useRef(0);
@@ -43,6 +45,13 @@ export default function AuthScreen({ onAuth, initialMode = "login" }) {
       requestControllerRef.current?.abort();
     };
   }, []);
+
+  useEffect(() => {
+    if (!submitting && focusRejectedChallengeRef.current) {
+      focusRejectedChallengeRef.current = false;
+      challengeInputRef.current?.focus();
+    }
+  }, [submitting, challengeInputRef]);
 
   function switchMode(nextMode) {
     if (submitting || nextMode === mode) return;
@@ -141,6 +150,11 @@ export default function AuthScreen({ onAuth, initialMode = "login" }) {
       onAuth(data.token, data.user);
     } catch (caught) {
       if (!mountedRef.current || requestVersionRef.current !== requestVersion || isAbortError(caught)) return;
+      if (challenge.enabled && caught?.code === "captcha_invalid") {
+        focusRejectedChallengeRef.current = true;
+        challenge.rejectAnswer(caught.message);
+        return;
+      }
       if (challenge.enabled) challenge.refresh();
       if (caught?.code === "captcha_required") {
         setLoginChallengeRequired(true);
@@ -171,7 +185,7 @@ export default function AuthScreen({ onAuth, initialMode = "login" }) {
 
   return (
     <>
-      <main className="auth-screen">
+      <main className={campusCard ? "auth-screen auth-screen-campus" : "auth-screen"}>
         <div className="auth-composition">
           <section className={`auth-panel login-card-container ${mode === "register" ? "register-card-container" : ""}`}>
             <header className="auth-panel-header">
@@ -319,7 +333,7 @@ export default function AuthScreen({ onAuth, initialMode = "login" }) {
 }
 
 export const AUTH_REGISTER_LABEL_NOTES = {
-  username: "最多 4 个中日韩文字 / 8 个半角字符",
+  username: "最多 4 个中日韩字或 8 个半角",
   password: "8-64 位"
 };
 
@@ -327,7 +341,7 @@ const USERNAME_MIN_WIDTH = 2;
 const USERNAME_MAX_WIDTH = 8;
 const CJK_USERNAME_CHAR = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]$/u;
 const USERNAME_PATTERN = /^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}A-Za-z0-9_]+$/u;
-const USERNAME_PATTERN_ERROR = "用户名仅支持中文、日文、韩文、半角英文、数字和下划线";
+const USERNAME_PATTERN_ERROR = "中日韩字／半角字母数字／_";
 const CONFIRM_PASSWORD_ERROR = "两次输入的密码不一致";
 
 function PasswordVisibilityButton({ visible, inputRef, controls, disabled, onToggle }) {
@@ -383,7 +397,7 @@ export function validateAuthField(field, value, context = {}) {
     const width = usernameDisplayWidth(username);
     if (!username) return "请输入用户名";
     if (width < USERNAME_MIN_WIDTH) return "用户名太短";
-    if (width > USERNAME_MAX_WIDTH) return "用户名最多 4 个中日韩文字或 8 个半角字符";
+    if (width > USERNAME_MAX_WIDTH) return AUTH_REGISTER_LABEL_NOTES.username;
     if (!USERNAME_PATTERN.test(username)) return USERNAME_PATTERN_ERROR;
     return "";
   }
@@ -412,7 +426,7 @@ export function validateAuthSubmit({ mode, username = "", password = "", confirm
 }
 
 export function authSubmitText(mode) {
-  return mode === "login" ? "开门！" : "登记入部信息";
+  return mode === "login" ? "START！" : "登记";
 }
 
 export function authPendingText(mode) {

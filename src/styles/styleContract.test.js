@@ -235,7 +235,10 @@ describe("root CSS entry contract", () => {
   it("keeps mobile-adaptive.css as the final theme entry safety layer", () => {
     const themeEntry = readFileSync(new URL("./themes.css", import.meta.url), "utf8");
 
-    expect(cssImports(themeEntry).at(-1)).toBe("./mobile-adaptive.css");
+    expect(cssImports(themeEntry).slice(-2)).toEqual([
+      "./mobile-adaptive.css",
+      "./mobile-adaptive/bright-school-overrides/auth-campus-card.css"
+    ]);
 
     const sharedThemeEntry = readFileSync(new URL("./themes/shared.css", import.meta.url), "utf8");
     expect(cssImports(sharedThemeEntry)).toEqual([

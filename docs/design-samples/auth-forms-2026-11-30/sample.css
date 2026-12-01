@@ -22,7 +22,7 @@
 .preview-toolbar button[aria-pressed="true"] { border-color: #786d59; background: #e4efe8; }
 .preview-toolbar button:focus-visible { outline: 2px solid #3d2b25; outline-offset: 2px; }
 
-[data-sample].app-shell.player-theme-enabled.theme-bright-school.theme-bright-school {
+[data-sample]:not([data-sample="notebook"]).app-shell.player-theme-enabled.theme-bright-school.theme-bright-school {
   --field-rule: #ac9b87;
   --field-paper: #fffdf7;
   --field-ink: #3d2b25;
@@ -158,5 +158,5 @@
 
 
 @media (prefers-reduced-motion: reduce) {
-  [data-sample] .auth-form input { transition: none !important; }
+  [data-sample]:not([data-sample="notebook"]) .auth-form input { transition: none !important; }
 }

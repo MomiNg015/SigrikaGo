@@ -26,6 +26,27 @@ afterEach(() => {
 });
 
 describe("AuthScreen DOM interaction", () => {
+  it("keeps a rejected captcha beside its field and refreshes the image", async () => {
+    const message = "验证码错误或已失效，请重新输入";
+    api.mockRejectedValueOnce(Object.assign(new Error(message), { code: "captcha_invalid", status: 400 }));
+    const user = userEvent.setup();
+    const { container } = render(<AuthScreen initialMode="register" onAuth={() => {}} />);
+    await screen.findByRole("img", { name: /验证码/ });
+    await user.type(container.querySelector("#auth-username"), "TestUser");
+    await user.type(container.querySelector("#auth-password"), "password123");
+    await user.type(container.querySelector("#auth-confirm-password"), "password123");
+    const answer = container.querySelector("#auth-challenge-answer");
+    await user.type(answer, "ABC234");
+    await user.click(screen.getByRole("button", { name: "登记", exact: true }));
+    await waitFor(() => expect(container.querySelector("#auth-challenge-error").textContent).toBe(message));
+    expect(answer.value).toBe("");
+    expect(document.activeElement).toBe(answer);
+    expect(container.querySelector(".form-error")).toBeNull();
+    expect(loadAuthChallenge).toHaveBeenCalledTimes(2);
+    await user.type(answer, "A");
+    expect(answer.hasAttribute("aria-invalid")).toBe(false);
+  });
+
   it("keeps a duplicate username error beside its field until that username changes", async () => {
     api.mockRejectedValue(Object.assign(new Error("用户名已存在"), { status: 409 }));
     const user = userEvent.setup();
@@ -35,7 +56,7 @@ describe("AuthScreen DOM interaction", () => {
     await user.type(document.getElementById("auth-password"), "password123");
     await user.type(document.getElementById("auth-confirm-password"), "password123");
     await user.type(document.getElementById("auth-challenge-answer"), "ABC234");
-    await user.click(screen.getByRole("button", { name: "登记入部信息" }));
+    await user.click(screen.getByRole("button", { name: "登记" }));
 
     expect(await screen.findByText("用户名已存在")).not.toBeNull();
     expect(container.querySelector(".auth-label-row #auth-username-error")?.textContent).toBe("用户名已存在");
@@ -50,7 +71,7 @@ describe("AuthScreen DOM interaction", () => {
     await user.type(username, "NewUser");
     expect(screen.queryByText("用户名已存在")).toBeNull();
     expect(username.getAttribute("aria-invalid")).toBeNull();
-    expect(screen.getByText("最多 4 个中日韩文字 / 8 个半角字符")).not.toBeNull();
+    expect(screen.getByText("最多 4 个中日韩字或 8 个半角")).not.toBeNull();
   });
 
   it.each(["login", "register"])("clears stale form errors when editing %s credentials", async (mode) => {
@@ -63,7 +84,7 @@ describe("AuthScreen DOM interaction", () => {
       await user.type(document.getElementById("auth-confirm-password"), "password123");
       await user.type(document.getElementById("auth-challenge-answer"), "ABC234");
     }
-    await user.click(screen.getByRole("button", { name: mode === "login" ? "开门！" : "登记入部信息" }));
+    await user.click(screen.getByRole("button", { name: mode === "login" ? "START！" : "登记" }));
     expect(await screen.findByText("网络连接失败，请检查网络后重试")).not.toBeNull();
     await user.type(document.getElementById("auth-password"), "x");
     expect(container.querySelector(".form-error")).toBeNull();
@@ -72,7 +93,7 @@ describe("AuthScreen DOM interaction", () => {
   it("uses label feedback for login validation too", async () => {
     const user = userEvent.setup();
     const { container } = render(<AuthScreen onAuth={() => {}} />);
-    await user.click(screen.getByRole("button", { name: "开门！" }));
+    await user.click(screen.getByRole("button", { name: "START！" }));
     expect(container.querySelector(".auth-label-row #auth-username-error")?.textContent).toBe("请输入用户名");
     expect(container.querySelector(".auth-label-row #auth-password-error")?.textContent).toBe("请输入密码");
     expect(container.querySelector(".form-error")).toBeNull();
@@ -88,7 +109,7 @@ describe("AuthScreen DOM interaction", () => {
     expect(prewarmAuthPortraitsMock).toHaveBeenCalledTimes(1);
     await user.type(screen.getByRole("textbox", { name: /\u7528\u6237\u540d/ }), "Alice_12");
     await user.type(screen.getByLabelText("\u5bc6\u7801"), "secret1");
-    await user.click(screen.getByRole("button", { name: "开门！" }));
+    await user.click(screen.getByRole("button", { name: "START！" }));
 
     await waitFor(() => expect(onAuth).toHaveBeenCalledWith("token", { id: "user-1" }));
   });
@@ -97,20 +118,20 @@ describe("AuthScreen DOM interaction", () => {
     const user = userEvent.setup();
     const { container } = render(<AuthScreen initialMode="register" onAuth={() => {}} />);
 
-    await user.click(screen.getByRole("button", { name: "登记入部信息" }));
+    await user.click(screen.getByRole("button", { name: "登记" }));
 
     expect(document.activeElement).toBe(screen.getByRole("textbox", { name: /\u7528\u6237\u540d/ }));
     expect(screen.getByText("\u8bf7\u8f93\u5165\u7528\u6237\u540d")).not.toBeNull();
     expect(container.querySelector(".auth-label-row #auth-username-error")).not.toBeNull();
     expect(container.querySelector(".auth-label-row #auth-password-error")).not.toBeNull();
     expect(container.querySelector(".auth-label-row #auth-confirm-password-error")).not.toBeNull();
-    expect(screen.queryByText("最多 4 个中日韩文字 / 8 个半角字符")).toBeNull();
+    expect(screen.queryByText("最多 4 个中日韩字或 8 个半角")).toBeNull();
     expect(screen.queryByText("8-64 位")).toBeNull();
     expect(container.querySelector(".form-error")).toBeNull();
     expect(api).not.toHaveBeenCalled();
     await user.type(screen.getByRole("textbox", { name: /用户名/ }), "星炬");
     expect(container.querySelector("#auth-username-error")).toBeNull();
-    expect(screen.getByText("最多 4 个中日韩文字 / 8 个半角字符")).not.toBeNull();
+    expect(screen.getByText("最多 4 个中日韩字或 8 个半角")).not.toBeNull();
   });
 
   it("preserves username, clears passwords on mode change, and exposes selected semantics", async () => {
@@ -172,7 +193,7 @@ describe("AuthScreen DOM interaction", () => {
     await user.type(document.getElementById("auth-password"), "secret12");
     await user.type(document.getElementById("auth-confirm-password"), "secret12");
     await user.type(document.getElementById("auth-challenge-answer"), "ABC234");
-    await user.click(screen.getByRole("button", { name: "\u767b\u8bb0\u5165\u90e8\u4fe1\u606f" }));
+    await user.click(screen.getByRole("button", { name: "登记", exact: true }));
 
     await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
     const toggles = screen.getAllByRole("button", { name: "\u663e\u793a\u5bc6\u7801" });
@@ -198,7 +219,7 @@ describe("AuthScreen DOM interaction", () => {
     const { unmount } = render(<AuthScreen onAuth={onAuth} />);
     await user.type(screen.getByRole("textbox", { name: /\u7528\u6237\u540d/ }), "Alice_12");
     await user.type(screen.getByLabelText("\u5bc6\u7801"), "secret1");
-    await user.click(screen.getByRole("button", { name: "开门！" }));
+    await user.click(screen.getByRole("button", { name: "START！" }));
 
     await waitFor(() => expect(api).toHaveBeenCalledTimes(1));
     expect(requestSignal.aborted).toBe(false);
@@ -221,7 +242,7 @@ describe("AuthScreen DOM interaction", () => {
     );
     await user.type(screen.getByRole("textbox", { name: /\u7528\u6237\u540d/ }), "Alice_12");
     await user.type(screen.getByLabelText("\u5bc6\u7801"), "secret1");
-    await user.click(screen.getByRole("button", { name: "开门！" }));
+    await user.click(screen.getByRole("button", { name: "START！" }));
 
     await waitFor(() => expect(onAuth).toHaveBeenCalledWith("token", { id: "user-1" }));
   });
@@ -234,7 +255,7 @@ describe("AuthScreen DOM interaction", () => {
     render(<AuthScreen onAuth={() => {}} />);
     await user.type(screen.getByRole("textbox", { name: /\u7528\u6237\u540d/ }), "Alice_12");
     await user.type(screen.getByLabelText("\u5bc6\u7801"), "secret1");
-    await user.click(screen.getByRole("button", { name: "开门！" }));
+    await user.click(screen.getByRole("button", { name: "START！" }));
 
     expect(await screen.findByRole("dialog", { name: "\u8d26\u53f7\u5df2\u5728\u7ebf" })).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "\u9000\u51fa\u5176\u4ed6\u4f1a\u8bdd\u5e76\u7ee7\u7eed" }));
@@ -254,10 +275,10 @@ describe("AuthScreen DOM interaction", () => {
     expect(document.getElementById("auth-challenge-answer")).toBeNull();
     await user.type(document.getElementById("auth-username"), "Alice_12");
     await user.type(document.getElementById("auth-password"), "secret1");
-    await user.click(screen.getByRole("button", { name: "开门！" }));
+    await user.click(screen.getByRole("button", { name: "START！" }));
     await waitFor(() => expect(loadAuthChallenge).toHaveBeenCalledWith("login", expect.any(AbortSignal)));
     await user.type(document.getElementById("auth-challenge-answer"), "ABC234");
-    await user.click(screen.getByRole("button", { name: "开门！" }));
+    await user.click(screen.getByRole("button", { name: "START！" }));
     expect(api.mock.calls[1][1].body.challenge).toEqual({ id: "proof-id", answer: "ABC234" });
     expect(await screen.findByRole("dialog", { name: "账号已在线" })).not.toBeNull();
     await user.click(screen.getByRole("button", { name: "退出其他会话并继续" }));
@@ -272,7 +293,7 @@ describe("AuthScreen DOM interaction", () => {
     render(<AuthScreen onAuth={() => {}} />);
     await user.type(screen.getByRole("textbox", { name: /\u7528\u6237\u540d/ }), "Alice_12");
     await user.type(screen.getByLabelText("\u5bc6\u7801"), "secret1");
-    await user.click(screen.getByRole("button", { name: "开门！" }));
+    await user.click(screen.getByRole("button", { name: "START！" }));
 
     expect(await screen.findByText("\u8bf7\u6c42\u592a\u9891\u7e41\uff0c\u8bf7 2 \u5206\u949f\u540e\u518d\u8bd5")).not.toBeNull();
   });

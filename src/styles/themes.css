@@ -4,3 +4,4 @@
 @import "./themes/theme-components.css";
 @import "./themes/bright-school.css";
 @import "./mobile-adaptive.css";
+@import "./mobile-adaptive/bright-school-overrides/auth-campus-card.css";

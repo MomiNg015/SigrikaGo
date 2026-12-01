@@ -45,6 +45,10 @@ export function useAuthChallenge(enabled, purpose) {
     loading: enabled && !current.challenge && !current.loadError,
     proof: current.challenge ? { id: current.challenge.id, answer: answer.trim() } : undefined,
     setAnswer: (value) => { setAnswer(value); setError(""); },
+    rejectAnswer: (message) => {
+      refresh();
+      setError(message || "验证码错误，请重新输入");
+    },
     refresh, validate
   };
 }

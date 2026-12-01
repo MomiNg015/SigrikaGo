@@ -43,10 +43,12 @@ for (const width of [1440, 390, 320]) {
     await page.locator("#auth-challenge-answer").fill("AAAAAA");
     const rejected = page.waitForResponse((r) => r.url().endsWith("/api/auth/register"));
     const refreshed = page.waitForResponse((r) => r.url().includes("/api/auth/challenge?"));
-    await page.getByRole("button", { name: "登记入部信息" }).click();
+    await page.getByRole("button", { name: "登记" }).click();
     expect((await rejected).status()).toBe(400);
     expect((await refreshed).status()).toBe(200);
     await expect(page.locator("#auth-challenge-answer")).toHaveValue("");
+    await expect(page.locator("#auth-challenge-answer")).toBeFocused();
+    await expect(page.locator("#auth-challenge-error")).toHaveText("验证码错误或已失效，请重新输入");
     await expect(image).toBeVisible();
     await page.locator("#auth-challenge-answer").fill(VERIFICATION_CHALLENGE_ANSWER);
     const frame = await page.locator(".auth-challenge-controls").boundingBox();
@@ -54,7 +56,7 @@ for (const width of [1440, 390, 320]) {
     expect(frame.x + frame.width).toBeLessThanOrEqual(width);
     await page.screenshot({ path: testInfo.outputPath(`registration-${width}.png`), fullPage: true });
     const registered = page.waitForResponse((r) => r.url().endsWith("/api/auth/register"));
-    await page.getByRole("button", { name: "登记入部信息" }).click();
+    await page.getByRole("button", { name: "登记" }).click();
     expect((await registered).status()).toBe(200);
     await expect(page.locator(".auth-screen")).toHaveCount(0);
   });

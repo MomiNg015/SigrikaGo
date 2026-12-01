@@ -171,7 +171,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
     await page.locator("#auth-challenge-answer").fill(VERIFICATION_CHALLENGE_ANSWER);
     const registered = page.waitForResponse((response) => new URL(response.url()).pathname === "/api/auth/register"
       && response.request().method() === "POST");
-    await page.getByRole("button", { name: "登记入部信息", exact: true }).click();
+    await page.getByRole("button", { name: "登记", exact: true }).click();
     const response = await registered;
     expect(response.status()).toBe(200);
     const auth = await response.json();
