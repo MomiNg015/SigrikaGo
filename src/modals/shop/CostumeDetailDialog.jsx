@@ -2,7 +2,6 @@ import { Shirt, X } from "lucide-react";
 import { useId } from "react";
 import { canonicalCharacterId } from "../../shared/characterAliases.js";
 import { CHARACTERS } from "../../shared/characters.js";
-import PortraitShowcase from "../../shared/PortraitShowcase.jsx";
 import StartorchCouponIcon, { CouponText } from "../../shared/StartorchCouponIcon.jsx";
 import { ModalActionButton, ModalDialog } from "../modalComponents.jsx";
 
@@ -48,7 +47,9 @@ export default function CostumeDetailDialog({
       >
         <button data-button-role="secondary" className="close-button" type="button" aria-label="关闭服装详情" onClick={onClose}><X size={18} /></button>
         <div className="shop-detail-art costume-detail-art" aria-hidden="true">
-          <PortraitShowcase src={costume.portraitUrl} />
+          <span className="portrait-showcase">
+            <img src={costume.portraitUrl} alt="" decoding="async" />
+          </span>
         </div>
         <div className="shop-detail-copy costume-detail-copy">
           <span className="shop-detail-category costume-detail-category">{costume.isToken ? "招募物品" : characterName + "服装"}</span>

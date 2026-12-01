@@ -13,6 +13,41 @@ async function paper(locator) {
   expect(style.color).toBe("rgb(255, 251, 242)");
 }
 
+for (const width of [320, 390]) {
+  test(`Fractsidus costume detail fits its portrait and purchase action at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height: width === 320 ? 568 : 844 });
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const costume = {
+      id: "nabomo-costume-01", name: "飞行卡戎", characterSlug: "nabomo",
+      portraitUrl: "/assets/costumes/portraits/nabomo-costume-01.webp",
+      shopVisible: true, characterOwned: true, purchasable: true, finalPrice: 100
+    };
+    await mockWindowData(page);
+    await page.route("**/api/costumes", route => route.fulfill({ json: { costumes: [costume] } }));
+    await page.goto("/tests/e2e/fixtures/window-surfaces.html?surface=Shop");
+    await page.getByRole("button", { name: "残星会", exact: true }).click();
+    await page.locator(".costume-shop-card-trigger").click();
+    const detail = page.getByRole("dialog", { name: `${costume.name}详情` });
+    const art = detail.locator(".costume-detail-art");
+    const portrait = art.locator(".portrait-showcase > img");
+    await expect.poll(() => portrait.evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
+    await expect(portrait).toHaveCSS("object-fit", "contain");
+    await settleWindow(page);
+    await page.screenshot({ path: testInfo.outputPath(`costume-detail-${width}.png`) });
+    expect(await detail.evaluate(el => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const [card, frame, image] = await Promise.all([detail.boundingBox(), art.boundingBox(), portrait.boundingBox()]);
+    expect(frame.x).toBeGreaterThan(card.x);
+    expect(frame.x + frame.width).toBeLessThan(card.x + card.width);
+    expect(image.x).toBeGreaterThan(frame.x);
+    expect(image.x + image.width).toBeLessThan(frame.x + frame.width);
+    expect(image.y).toBeGreaterThan(frame.y);
+    expect(image.y + image.height).toBeLessThan(frame.y + frame.height);
+    const purchase = detail.getByRole("button", { name: "购买服装" });
+    await purchase.scrollIntoViewIfNeeded();
+    await expect(purchase).toBeInViewport({ ratio: 1 });
+  });
+}
+
 for (const width of [1440, 390]) {
   test(`nested handbook windows share paper at ${width}`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });

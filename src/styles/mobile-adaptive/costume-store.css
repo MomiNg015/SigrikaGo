@@ -100,11 +100,16 @@
   .app-shell.player-theme-enabled.theme-bright-school.theme-bright-school .costume-detail-modal {
     width: calc(100vw - 20px) !important;
     max-height: calc(100dvh - 24px) !important;
-    grid-template-columns: 1fr !important;
-    grid-template-rows: auto minmax(0, 1fr) !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+    grid-template-rows: auto auto !important;
+    align-content: start;
     gap: 12px !important;
     padding: 18px 14px !important;
     overflow: auto !important;
+  }
+
+  .costume-detail-art {
+    min-width: 0;
   }
 
   .costume-equip-prompt-actions {
