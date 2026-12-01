@@ -6,6 +6,22 @@ const denia = source.find((node) => node.type === "story" && node.characterId ==
 const npc = source.find((node) => node.type === "npc-dialogue" && node.characterId === "denia");
 const url = (node = "node-1") => `/tests/e2e/fixtures/story-sprites.html?instant=1&node=${encodeURIComponent(node)}`;
 
+for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 500, height: 846 }]) {
+  test(`mobile story shows all dialogue above three choices at ${viewport.width}px`, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    await page.goto(url("node-3"), { waitUntil: "domcontentloaded" });
+    const text = page.getByRole("button", { name: "剧情对话文本" });
+    const options = page.locator(".onboarding-story-options button");
+    await expect(options).toHaveCount(3);
+    await page.evaluate(() => document.fonts.ready);
+    expect(await text.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    const dialogue = await text.boundingBox();
+    const first = await options.first().boundingBox();
+    expect(dialogue.y + dialogue.height).toBeLessThan(first.y);
+    await expect(options.last()).toBeInViewport({ ratio: 1 });
+  });
+}
+
 for (const viewport of [{ width: 1280, height: 900 }, { width: 390, height: 844 }, { width: 360, height: 640 }]) {
   test(`standard story layout and original dialogue ${viewport.width}x${viewport.height}`, async ({ page }) => {
     await page.setViewportSize(viewport);

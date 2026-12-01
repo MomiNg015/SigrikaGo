@@ -33,6 +33,16 @@
   .onboarding-story-modal.standard-story-sprite[data-story-presentation="chibi"].long-text-compress-portrait .onboarding-story-dialogue {
     height: var(--story-dialogue-height);
   }
+
+  .onboarding-story-modal.standard-story-sprite:where(:not(.long-text-compress-portrait)):has(.onboarding-story-options) .onboarding-story-dialogue {
+    height: auto;
+    max-height: calc(var(--story-stage-height) - 90px);
+    min-height: min(var(--story-chibi-paper-height, 326px), calc(var(--story-stage-height) - 90px));
+  }
+
+  .onboarding-story-modal.standard-story-sprite:has(.onboarding-story-options) .onboarding-story-text-button {
+    flex-basis: auto;
+  }
 }
 
 .onboarding-story-modal.standard-story-sprite.story-narration .onboarding-story-portrait { display: none; }
